@@ -42,7 +42,27 @@ func sendJSON(w http.ResponseWriter, data interface{}, code int) {
 
 // ListTasks handles GET /api/tasks
 func (h *TaskHandler) ListTasks(w http.ResponseWriter, r *http.Request) {
-	tasks, err := h.storage.GetAll()
+	// Check for status query parameter
+	statusParam := r.URL.Query().Get("status")
+	
+	var tasks []*models.Task
+	var err error
+	
+	if statusParam != "" {
+		// Validate status parameter
+		status := models.TaskStatus(statusParam)
+		if status != models.StatusPending && status != models.StatusInProgress && status != models.StatusCompleted {
+			sendError(w, "invalid status: must be 'pending', 'in_progress', or 'completed'", http.StatusBadRequest)
+			return
+		}
+		
+		// Filter by status
+		tasks, err = h.storage.GetByStatus(status)
+	} else {
+		// No filter - return all tasks
+		tasks, err = h.storage.GetAll()
+	}
+	
 	if err != nil {
 		sendError(w, "Failed to retrieve tasks", http.StatusInternalServerError)
 		return

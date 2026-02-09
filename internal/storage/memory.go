@@ -46,6 +46,21 @@ func (s *MemoryStorage) GetAll() ([]*models.Task, error) {
 	return tasks, nil
 }
 
+// GetByStatus returns tasks filtered by status
+func (s *MemoryStorage) GetByStatus(status models.TaskStatus) ([]*models.Task, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tasks := make([]*models.Task, 0)
+	for _, task := range s.tasks {
+		if task.Status == status {
+			tasks = append(tasks, task)
+		}
+	}
+
+	return tasks, nil
+}
+
 // GetByID returns a task by ID
 func (s *MemoryStorage) GetByID(id string) (*models.Task, error) {
 	s.mu.RLock()
